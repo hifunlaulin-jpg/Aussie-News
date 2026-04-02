@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AU News Stable</title>
+
+<style>
+body {
+  background:#0b0f19;
+  color:white;
+  font-family:sans-serif;
+}
+
+.navbar {
+  padding:15px;
+  color:#00ffcc;
+  font-weight:bold;
+}
+
+.search {
+  text-align:center;
+  margin:20px;
+}
+
+input {
+  padding:10px;
+  width:60%;
+  border-radius:10px;
+  border:none;
+}
+
+.news {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+  gap:15px;
+  padding:20px;
+}
+
+.item {
+  background:#111;
+  border-radius:10px;
+  overflow:hidden;
+}
+
+.item img {
+  width:100%;
+  height:150px;
+  object-fit:cover;
+}
+
+.content { padding:10px; }
+
+a { color:#00ffcc; }
+</style>
+
+</head>
+<body>
+
+<div class="navbar">CROWN76 AUSSIE NEWS</div>
+
+<div class="search">
+  <input id="search" placeholder="Search news...">
+</div>
+
+<div class="news" id="news">Loading...</div>
+
+<script>
+let allNews = [];
+
+// 🔥 API 1
+async function fetchAPI1() {
+  const url = "https://api.rss2json.com/v1/api.json?rss_url=https://news.google.com/rss?hl=en-AU&gl=AU&ceid=AU:en";
+  const res = await fetch(url);
+  const data = await res.json();
+  return data.items;
+}
+
+// 🔥 API 2 (backup)
+async function fetchAPI2() {
+  const url = "https://api.rss2json.com/v1/api.json?rss_url=https://rss.nytimes.com/services/xml/rss/nyt/World.xml";
+  const res = await fetch(url);
+  const data = await res.json();
+  return data.items;
+}
+
+// 🔥 LOAD NEWS (DOUBLE BACKUP)
+async function loadNews() {
+  try {
+    allNews = await fetchAPI1();
+    if (!allNews || allNews.length === 0) throw "API1 gagal";
+  } catch {
+    console.log("API1 gagal, pakai backup...");
+    allNews = await fetchAPI2();
+  }
+
+  render(allNews);
+}
+
+// 🔥 AMBIL GAMBAR
+function getImage(item) {
+  if (item.thumbnail) return item.thumbnail;
+
+  const match = item.description?.match(/<img.*?src="(.*?)"/);
+  return match ? match[1] : "https://source.unsplash.com/300x200/?news";
+}
+
+// RENDER
+function render(list) {
+  let html = "";
+
+  list.slice(0,12).forEach(item => {
+    const img = getImage(item);
+
+    html += `
+      <div class="item">
+        <img src="${img}">
+        <div class="content">
+          <a href="${item.link}" target="_blank">${item.title}</a>
+        </div>
+      </div>
+    `;
+  });
+
+  document.getElementById("news").innerHTML = html;
+}
+
+// SEARCH
+document.getElementById("search").addEventListener("input", e => {
+  const k = e.target.value.toLowerCase();
+  render(allNews.filter(n => n.title.toLowerCase().includes(k)));
+});
+
+loadNews();
+</script>
+
+</body>
+</html>
